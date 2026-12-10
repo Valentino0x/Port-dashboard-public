@@ -1,0 +1,34 @@
+{
+  "mcpServers": {
+    "sqlite": {
+      "type": "stdio",
+      "command": "cmd",
+      "args": [
+        "/c",
+        "uvx",
+        "mcp-server-sqlite",
+        "--db-path",
+        "./data/portfolio.db"
+      ],
+      "env": {}
+    },
+    "fredapi": {
+      "type": "stdio",
+      "command": "cmd",
+      "args": [
+        "/c",
+        "uv",
+        "--directory",
+        "/path/to/mcp-fredapi",
+        "run",
+        "--with", "mcp[cli]",
+        "--with", "httpx",
+        "--with", "python-dotenv",
+        "mcp", "run", "server.py"
+      ],
+      "env": {
+        "FRED_API_KEY": "your_fred_api_key"
+      }
+    }
+  }
+}

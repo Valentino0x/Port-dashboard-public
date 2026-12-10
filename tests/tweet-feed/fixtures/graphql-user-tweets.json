@@ -1,0 +1,171 @@
+{
+  "data": {
+    "user": {
+      "result": {
+        "__typename": "User",
+        "timeline_v2": {
+          "timeline": {
+            "instructions": [
+              {
+                "type": "TimelinePinEntry",
+                "entry": {
+                  "entryId": "tweet-1980000000000000001",
+                  "sortIndex": "1980000000000000001",
+                  "content": {
+                    "entryType": "TimelineTimelineItem",
+                    "itemContent": {
+                      "itemType": "TimelineTweet",
+                      "tweet_results": {
+                        "result": {
+                          "__typename": "Tweet",
+                          "rest_id": "1980000000000000001",
+                          "core": {
+                            "user_results": {
+                              "result": {
+                                "__typename": "User",
+                                "rest_id": "758652242589253632",
+                                "legacy": { "screen_name": "CTLNews", "name": "CTL News and Options", "protected": true }
+                              }
+                            }
+                          },
+                          "legacy": {
+                            "created_at": "Fri Oct 24 13:05:12 +0000 2025",
+                            "full_text": "2000 $EWY November 156 put seller $8.03 ($1.6M Premium)",
+                            "id_str": "1980000000000000001",
+                            "conversation_id_str": "1980000000000000001",
+                            "entities": { "hashtags": [], "symbols": [{ "text": "EWY" }], "urls": [], "user_mentions": [] },
+                            "favorite_count": 3,
+                            "retweet_count": 0
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "TimelineAddEntries",
+                "entries": [
+                  {
+                    "entryId": "tweet-1980000000000000002",
+                    "sortIndex": "1980000000000000002",
+                    "content": {
+                      "entryType": "TimelineTimelineItem",
+                      "itemContent": {
+                        "itemType": "TimelineTweet",
+                        "tweet_results": {
+                          "result": {
+                            "__typename": "TweetWithVisibilityResults",
+                            "tweet": {
+                              "rest_id": "1980000000000000002",
+                              "core": { "user_results": { "result": { "core": { "screen_name": "CTLNews" } } } },
+                              "legacy": {
+                                "created_at": "Fri Oct 24 14:00:00 +0000 2025",
+                                "full_text": "SPY daily https://t.co/abc123",
+                                "id_str": "1980000000000000002",
+                                "entities": { "media": [{ "type": "photo", "media_url_https": "https://pbs.twimg.com/media/abc.jpg", "url": "https://t.co/abc123" }] },
+                                "extended_entities": { "media": [{ "type": "photo", "media_url_https": "https://pbs.twimg.com/media/abc.jpg", "url": "https://t.co/abc123" }] }
+                              }
+                            },
+                            "limitedActionResults": { "limited_actions": [] }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "entryId": "tweet-1980000000000000003",
+                    "sortIndex": "1980000000000000003",
+                    "content": {
+                      "entryType": "TimelineTimelineItem",
+                      "itemContent": {
+                        "itemType": "TimelineTweet",
+                        "tweet_results": {
+                          "result": {
+                            "__typename": "Tweet",
+                            "rest_id": "1980000000000000003",
+                            "core": { "user_results": { "result": { "legacy": { "screen_name": "CTLNews" } } } },
+                            "legacy": {
+                              "created_at": "Fri Oct 24 14:30:00 +0000 2025",
+                              "full_text": "RT @other: something worth sharing",
+                              "id_str": "1980000000000000003",
+                              "retweeted_status_result": {
+                                "result": {
+                                  "__typename": "Tweet",
+                                  "rest_id": "1979000000000000009",
+                                  "core": { "user_results": { "result": { "legacy": { "screen_name": "other" } } } },
+                                  "legacy": {
+                                    "created_at": "Fri Oct 24 12:00:00 +0000 2025",
+                                    "full_text": "something worth sharing",
+                                    "id_str": "1979000000000000009"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "entryId": "tweet-1980000000000000004",
+                    "sortIndex": "1980000000000000004",
+                    "content": {
+                      "entryType": "TimelineTimelineItem",
+                      "itemContent": {
+                        "itemType": "TimelineTweet",
+                        "tweet_results": {
+                          "result": {
+                            "__typename": "Tweet",
+                            "rest_id": "1980000000000000004",
+                            "core": { "user_results": { "result": { "legacy": { "screen_name": "CTLNews" } } } },
+                            "note_tweet": {
+                              "is_expandable": true,
+                              "note_tweet_results": {
+                                "result": {
+                                  "id": "Tm90ZVR3ZWV0OjE5ODA=",
+                                  "text": "Follow-up on this morning's flow:\n4000 $IWM November 6th - 275 calls $3.31 ($1.32M Premium)"
+                                }
+                              }
+                            },
+                            "legacy": {
+                              "created_at": "Fri Oct 24 15:00:00 +0000 2025",
+                              "full_text": "Follow-up on this morning's flow:\n4000 $IWM November 6th - 275 calls $3.31…",
+                              "id_str": "1980000000000000004",
+                              "in_reply_to_status_id_str": "1980000000000000001",
+                              "in_reply_to_screen_name": "CTLNews",
+                              "extended_entities": {
+                                "media": [
+                                  {
+                                    "type": "video",
+                                    "media_url_https": "https://pbs.twimg.com/ext_tw_video_thumb/1/pu/img/thumb.jpg",
+                                    "video_info": {
+                                      "variants": [
+                                        { "content_type": "application/x-mpegURL", "url": "https://video.twimg.com/ext_tw_video/1/pu/pl/a.m3u8" },
+                                        { "content_type": "video/mp4", "bitrate": 256000, "url": "https://video.twimg.com/ext_tw_video/1/pu/vid/low.mp4" },
+                                        { "content_type": "video/mp4", "bitrate": 2176000, "url": "https://video.twimg.com/ext_tw_video/1/pu/vid/high.mp4" }
+                                      ]
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "entryId": "cursor-bottom-1980000000000000000",
+                    "sortIndex": "1980000000000000000",
+                    "content": { "entryType": "TimelineTimelineCursor", "value": "DAABCgABG1...", "cursorType": "Bottom" }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

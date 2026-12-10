@@ -1,0 +1,50 @@
+# Sidecar services for the AI Fund tab.
+#
+# Run with:
+#   docker compose up -d --build
+#
+# Services:
+#   - hf-data-adapter : Python shim translating financialdatasets.ai calls to
+#                       massive.com (a.k.a. polygon.io) calls.
+#   - ai-hedge-fund   : upstream FastAPI patched at build time to route its data
+#                       calls through hf-data-adapter instead of the real
+#                       api.financialdatasets.ai. Exposed at 127.0.0.1:8001.
+services:
+
+  hf-data-adapter:
+    container_name: portfolio-dashboard-hf-data-adapter
+    build:
+      context: ./services/hf-data-adapter
+    image: portfolio-dashboard/hf-data-adapter:local
+    env_file:
+      - .env
+    environment:
+      MASSIVE_BASE_URL: ${MASSIVE_BASE_URL:-https://api.polygon.io}
+    restart: unless-stopped
+    # No host port — upstream container reaches it via Docker network DNS.
+
+  ai-hedge-fund:
+    container_name: portfolio-dashboard-ai-hedge-fund
+    build:
+      # Build context is the upstream submodule (unmodified). The wrapper Dockerfile
+      # mirrors upstream's docker/Dockerfile then sed-patches src/tools/api.py.
+      context: ./services/ai-hedge-fund
+      dockerfile: ../ai-hedge-fund-wrapper/Dockerfile
+    image: portfolio-dashboard/ai-hedge-fund:patched
+    depends_on:
+      - hf-data-adapter
+    ports:
+      - "8001:8000"
+    env_file:
+      - .env
+    environment:
+      PYTHONUNBUFFERED: "1"
+      PYTHONPATH: /app
+      # The X-API-KEY value upstream sends is ignored by our adapter, but
+      # upstream short-circuits without one. Set anything non-empty.
+      FINANCIAL_DATASETS_API_KEY: ${FINANCIAL_DATASETS_API_KEY:-adapter-routed-no-key-needed}
+    command: uvicorn app.backend.main:app --host 0.0.0.0 --port 8000
+    restart: unless-stopped
+    # NOTE: upstream's own SQLite (saved flows, run history) lives at
+    # /app/app/backend/hedge_fund.db inside the container and is wiped on rebuild.
+    # Our dashboard's run cache is independent (data/portfolio.db).

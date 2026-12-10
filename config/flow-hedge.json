@@ -1,0 +1,11 @@
+{
+  "_comment": "Tweet feed Phase 6 (src/tweet-feed/outcomes.ts): a put BUY on one of these tickers, or any put buy at/above premiumUsd, is flagged hedge_flag = 1 (probably protection, not a bet). Re-read on every nightly run; the panel can exclude flagged flows.",
+  "indexTickers": [
+    "SPY", "QQQ", "IWM", "DIA", "SPX", "SPXW", "XSP", "NDX", "NDXP", "RUT", "RUTW",
+    "VIX", "VXX", "UVXY", "SVXY", "TQQQ", "SQQQ", "SPXL", "SPXS", "SOXL", "SOXS",
+    "EFA", "EEM", "FXI", "KWEB", "EWZ", "EWY", "EWJ", "HYG", "LQD", "TLT", "IEF",
+    "XLF", "XLK", "XLE", "XLV", "XLY", "XLP", "XLI", "XLU", "XLB", "XLRE", "XLC",
+    "SMH", "SOXX", "KRE", "XBI", "IBB", "GLD", "SLV", "GDX", "ARKK", "IBIT"
+  ],
+  "premiumUsd": 5000000
+}

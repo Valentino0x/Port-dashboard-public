@@ -1,0 +1,17 @@
+{
+  "format": "ten-ema-attempts/1",
+  "attempts": [
+    {
+      "mode": "confirm",
+      "runId": 1,
+      "studyDb": "data/research/study.db",
+      "startedAt": "2026-11-27T15:46:20.400Z",
+      "specHash": "9c534ec9d99b9ed890ce674cf77a623df646445a05a57377759b730ecd901530",
+      "codeHash": "a9865741a0d47b58eab44b0d787dbca189fb427494cb668892ba54f221ab38ca",
+      "harnessHash": "9569766fc4b5c79044008063f004e17b2aa7415e065bb5e0991d192e829339f5",
+      "override": null,
+      "verdictsRunId": null,
+      "resumedAt": []
+    }
+  ]
+}

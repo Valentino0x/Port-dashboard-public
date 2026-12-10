@@ -1,0 +1,43 @@
+node_modules/
+dist/
+data/
+.env
+*.db
+frontend/node_modules/
+frontend/build/
+frontend/dist/
+
+# Idea Engine nightly output (regenerated from the DB each scan)
+memos/
+
+# Debug / scratch artifacts
+tmp_*.json
+inspect_*.js
+inspect_*.ts
+.claude/scheduled_tasks.lock
+
+# Unrelated Teller API example boilerplate
+examples/
+
+# Basket Builder delivery artifact (extracted into basket-generator/)
+basket-generator.zip
+
+# Computer-transfer files (npm run handoff): encrypted, but they carry broker
+# logins and API keys — never commit one, even if the transfer folder is set here.
+*.pccx
+*.pccx.partial
+PCC-transfer/
+# Nightly backups (npm run backup, src/backup/): encrypted like transfer files, same contents.
+*.pccbak
+*.pccbak.partial
+PCC-backup/
+# Atomic-write temp files (.env.tmp-<pid> would hold every secret if a write failed midway)
+.env.tmp-*
+*.tmp-[0-9]*
+
+# Research reports and their working files (studies, PDFs, scratch data; setup-lab alone is ~1.8 GB).
+# Kept on this computer only, as they were in Documents.
+/reports/
+
+# Local Claude permissions/history
+.claude/settings.local.json

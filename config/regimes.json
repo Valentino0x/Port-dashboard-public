@@ -1,0 +1,95 @@
+[
+  {
+    "name": "Risk-On Expansion",
+    "tagline": "Small caps, high beta and cyclicals lead while the dollar softens.",
+    "indicators": [
+      { "factor": "Small Caps",       "direction": 1,  "core": true,  "label": "Small caps rally" },
+      { "factor": "High Beta",        "direction": 1,  "core": true,  "label": "High beta leads" },
+      { "factor": "Transports",       "direction": 1,  "core": true,  "label": "Transports confirm" },
+      { "factor": "Regional Banks",   "direction": 1,  "core": true,  "label": "Regional banks bid" },
+      { "factor": "Homebuilders",     "direction": 1,  "core": false, "label": "Homebuilders bid" },
+      { "factor": "Emerging Markets", "direction": 1,  "core": false, "label": "EM participates" },
+      { "factor": "US Dollar",        "direction": -1, "core": false, "label": "Dollar softens" }
+    ]
+  },
+  {
+    "name": "AI Capex Boom",
+    "tagline": "AI infrastructure leads: accelerators, neoclouds, optics, memory and power.",
+    "indicators": [
+      { "factor": "AI Accelerators",             "direction": 1, "core": true,  "label": "Accelerators lead" },
+      { "factor": "AI Networking & Optics",      "direction": 1, "core": true,  "label": "Networking and optics lead" },
+      { "factor": "Data Center Power & Cooling", "direction": 1, "core": true,  "label": "Data center power bid" },
+      { "factor": "Neocloud",                    "direction": 1, "core": true,  "label": "Neoclouds run" },
+      { "factor": "Memory & Storage",            "direction": 1, "core": false, "label": "Memory up-cycle" },
+      { "factor": "Semi Cap Equipment",          "direction": 1, "core": false, "label": "Semi cap follows" },
+      { "factor": "Independent Power Producers", "direction": 1, "core": false, "label": "Power producers bid" },
+      { "factor": "AI Servers",                  "direction": 1, "core": false, "label": "Servers ship" }
+    ]
+  },
+  {
+    "name": "Mega-Cap Leadership",
+    "tagline": "Mag 7, momentum and tech carry the index while small caps and banks lag.",
+    "indicators": [
+      { "factor": "Mag 7",                        "direction": 1,  "core": true,  "label": "Mag 7 leads" },
+      { "factor": "Momentum",                     "direction": 1,  "core": true,  "label": "Momentum leads" },
+      { "factor": "XLK · Technology",             "direction": 1,  "core": true,  "label": "Tech leads" },
+      { "factor": "Small Caps",                   "direction": -1, "core": true,  "label": "Small caps lag" },
+      { "factor": "XLC · Communication Services", "direction": 1,  "core": false, "label": "Comm services leads" },
+      { "factor": "Regional Banks",               "direction": -1, "core": false, "label": "Regional banks lag" }
+    ]
+  },
+  {
+    "name": "Reflation",
+    "tagline": "Commodities, energy and miners lead as long bonds sell off and the dollar softens.",
+    "indicators": [
+      { "factor": "Copper Miners",      "direction": 1,  "core": true,  "label": "Copper miners lead" },
+      { "factor": "XLE · Energy",       "direction": 1,  "core": true,  "label": "Energy bid" },
+      { "factor": "Long Treasuries",    "direction": -1, "core": true,  "label": "Long bonds sell off" },
+      { "factor": "XLB · Materials",    "direction": 1,  "core": true,  "label": "Materials bid" },
+      { "factor": "Steel",              "direction": 1,  "core": false, "label": "Steel bid" },
+      { "factor": "Agriculture",        "direction": 1,  "core": false, "label": "Ag bid" },
+      { "factor": "Money Center Banks", "direction": 1,  "core": false, "label": "Banks bid on a steeper curve" },
+      { "factor": "US Dollar",          "direction": -1, "core": false, "label": "Dollar softens" }
+    ]
+  },
+  {
+    "name": "Defensive Risk-Off",
+    "tagline": "Treasuries, gold and staples hold up while beta, small caps and crypto sell off.",
+    "indicators": [
+      { "factor": "Long Treasuries",        "direction": 1,  "core": true,  "label": "Flight to Treasuries" },
+      { "factor": "High Beta",              "direction": -1, "core": true,  "label": "High beta sells off" },
+      { "factor": "Small Caps",             "direction": -1, "core": true,  "label": "Small caps sell off" },
+      { "factor": "Speculative Growth",     "direction": -1, "core": true,  "label": "Speculative growth sells off" },
+      { "factor": "Gold",                   "direction": 1,  "core": false, "label": "Gold bid" },
+      { "factor": "XLP · Consumer Staples", "direction": 1,  "core": false, "label": "Staples hold up" },
+      { "factor": "XLU · Utilities",        "direction": 1,  "core": false, "label": "Utilities hold up" },
+      { "factor": "Bitcoin",                "direction": -1, "core": false, "label": "Crypto sells off" }
+    ]
+  },
+  {
+    "name": "Speculative Froth",
+    "tagline": "Crypto, quantum, space and other high-octane themes run.",
+    "indicators": [
+      { "factor": "Bitcoin",            "direction": 1, "core": true,  "label": "Bitcoin runs" },
+      { "factor": "Speculative Growth", "direction": 1, "core": true,  "label": "Speculative growth runs" },
+      { "factor": "Quantum Computing",  "direction": 1, "core": true,  "label": "Quantum runs" },
+      { "factor": "Space",              "direction": 1, "core": true,  "label": "Space runs" },
+      { "factor": "Bitcoin Miners",     "direction": 1, "core": false, "label": "Miners run" },
+      { "factor": "Crypto Treasuries",  "direction": 1, "core": false, "label": "Crypto treasuries run" },
+      { "factor": "Nuclear & SMR",      "direction": 1, "core": false, "label": "Nuclear runs" },
+      { "factor": "eVTOL",              "direction": 1, "core": false, "label": "eVTOL runs" }
+    ]
+  },
+  {
+    "name": "Dollar Tightening",
+    "tagline": "A strong dollar and rising yields squeeze small caps, EM and gold.",
+    "indicators": [
+      { "factor": "US Dollar",        "direction": 1,  "core": true,  "label": "Dollar rallies" },
+      { "factor": "Long Treasuries",  "direction": -1, "core": true,  "label": "Yields rise" },
+      { "factor": "Emerging Markets", "direction": -1, "core": true,  "label": "EM under pressure" },
+      { "factor": "Small Caps",       "direction": -1, "core": true,  "label": "Small caps hit hardest" },
+      { "factor": "Gold",             "direction": -1, "core": false, "label": "Gold under pressure" },
+      { "factor": "Homebuilders",     "direction": -1, "core": false, "label": "Homebuilders hit by rates" }
+    ]
+  }
+]

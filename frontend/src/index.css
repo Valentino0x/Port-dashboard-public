@@ -1,0 +1,12 @@
+@import "tailwindcss";
+
+/*
+ * Legibility: brighten the muted gray palette tokens inside @theme so secondary
+ * labels read clearly on the dark theme without breaking @layer utilities
+ * (hover:/focus: states) or inverting the gray-400 → gray-300 → gray-200 scale.
+ */
+@theme {
+  --color-gray-600: #9ca3af;
+  --color-gray-500: #b8bfc9;
+  --color-gray-400: #cbd5e1;
+}

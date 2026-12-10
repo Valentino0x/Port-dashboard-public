@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "deny": [
+      "mcp__claude_ai_Tradestation_MCP__place-order",
+      "mcp__claude_ai_Tradestation_MCP__confirm-order",
+      "mcp__claude_ai_Tradestation_MCP__replace-order",
+      "mcp__claude_ai_Tradestation_MCP__cancel-order",
+      "mcp__claude_ai_Tradestation_MCP__set-trading-environment"
+    ]
+  }
+}

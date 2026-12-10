@@ -1,0 +1,267 @@
+{
+ "decisions": [
+  {
+   "question": "What is a Playbook trade?",
+   "options": [
+    "Flat-to-flat position episode per account + contract + side, built by grouping the tax desk's FIFO lots (src/tax/lots.ts:212); each carries its parent round-trip key",
+    "Reuse the existing date-chained round trip (round-trips.ts:139) as the Playbook trade",
+    "Write the spec's own FIFO matcher and trades table"
+   ],
+   "recommendation": "Flat-to-flat episodes over fifoLots, computed on read, each carrying its parent trip_key",
+   "why": "It honours the spec's open-to-flat and FIFO, and reuses the tax desk's tested matcher and expiry rule. Its P&L equals the LIFO closed_trades lots inside it (tax/lots.ts:5-6; a tie-out test pins it). It nests inside exactly one existing round trip, so the edge view, rule ledger and discipline scoreboard keep their own definition. The date-chained trip merges 8 same-day MU re-entries into one trip (discipline/rules.ts:345-349), which is wrong for grading a setup, and it has no open trades. A third matcher would add a third P&L split."
+  },
+  {
+   "question": "Where do per-trade review fields (grade, setup, stop) live, given trade_journal already holds setup/grade/risk per round trip (0 rows)?",
+   "options": [
+    "New playbook_reviews keyed by trade key. trade_journal keeps note, risk and the flow link. Its setup/grade inputs in RoundTripsTable and the JACK ReviewPanel are replaced by a read-only Playbook roll-up in Phase 4",
+    "Keep both editable (two places to set a trade's setup)",
+    "Re-key trade_journal to episodes and migrate its 8+ readers"
+   ],
+   "recommendation": "New playbook_reviews table, plus the roll-up into getRoundTrips' suggestedSetup, and retiring the trip-level setup/grade inputs",
+   "why": "One writer per fact. trade_journal has 0 rows, so retiring its setup/grade inputs loses nothing. Its readers (edge.ts:353, jack/ask.ts:292, jack/position.ts:127, getSetupStats) still see Playbook labels through the roll-up. Re-keying would churn every consumer and the discipline counts."
+  },
+  {
+   "question": "Playbook setups: extend rc_setups or create a new setups table? And what happens to the 5 seeded names?",
+   "options": [
+    "Extend rc_setups (rules, timeframe, conditions columns), stop seeding setups, deactivate the 5 unreferenced seeds",
+    "New playbook setups table; rc_setups stays for the journal and Report Card",
+    "Extend rc_setups and keep the 5 seeds visible"
+   ],
+   "recommendation": "Extend rc_setups, stop seeding setups, deactivate the unreferenced seeds",
+   "why": "It keeps one setup vocabulary across the journal dropdown, the Report Card (DailyForm.tsx:351-353), trip-context suggestions (trip-context.ts:509) and the Playbook. The spec's 'starts empty' is met because no seed is referenced anywhere (trade_journal, rc_entries and position_plans all have 0 rows). A second table would fork the setup list."
+  },
+  {
+   "question": "Trade tags: how should they reuse the report-card tag system?",
+   "options": [
+    "Reuse rc_tags (good/bad) as-is through new join tables playbook_trade_tags / playbook_entry_tags; add a 'context' kind later with a table rebuild if wanted",
+    "Rebuild rc_tags now to add neutral kinds (migrateShadowTradesVoid pattern, schema.ts:901)",
+    "Keep trade_journal's free-text tags"
+   ],
+   "recommendation": "Reuse rc_tags as-is with join tables",
+   "why": "The 12 seeded tags are process tags ('chased entry', 'respected stop'), which is what a trade review needs. TagInput.tsx works unchanged. A CHECK rebuild can wait until a neutral tag is actually wanted."
+  },
+  {
+   "question": "Grade scale for Playbook reviews and entries",
+   "options": [
+    "A/B/C as the spec says (process grade), leaving trade_journal's A–D CHECK alone",
+    "A–D to match trade_journal"
+   ],
+   "recommendation": "A/B/C",
+   "why": "It's the spec's explicit process grade, and once trip-level grade input is retired (decision 2) only one scale is edited. The UI labels it 'process grade'."
+  },
+  {
+   "question": "Hyperliquid adapter and crypto charts",
+   "options": [
+    "Drop from this build; crypto trades only as manual entries",
+    "Build a read-only Hyperliquid adapter (address from env) feeding the same fills table",
+    "Add Coinbase Advanced Trade fills instead"
+   ],
+   "recommendation": "Drop it now; revisit only if the owner trades there",
+   "why": "No Hyperliquid code, account or env var exists (repo grep). accounts.ts lists CB, W-EVM and W-SOL as holdings only. Building it would serve an account the dashboard doesn't know."
+  },
+  {
+   "question": "LLM provider for the AI bias and the AI assist",
+   "options": [
+    "Anthropic via the existing callClaudeJson, with the model from env CHECKLIST_AI_MODEL / PLAYBOOK_AI_MODEL, under the shared jackLlm caps and recorded in jack_llm_spend",
+    "Build an OpenAI-compatible provider layer (Ollama, LM Studio, OpenRouter)"
+   ],
+   "recommendation": "Existing Anthropic client, env-configurable model, shared caps",
+   "why": "The spec says to use the existing client, and the existing one is Anthropic only (src/ideas/anthropic.ts:20). Its fallback and cap patterns (daily-five/write.ts:220-265, jack/brief.ts:108) already give 'degrade gracefully'. A provider layer would be new infrastructure nothing else uses."
+  },
+  {
+   "question": "Where do screenshots live?",
+   "options": [
+    "SQLite BLOBs (playbook_image_data, content-addressed by sha256), served by id only",
+    "Files under data/playbook/img/YYYY/MM plus changes to the transfer pack, place and containment code"
+   ],
+   "recommendation": "SQLite BLOBs, re-encoded to WebP in the browser",
+   "why": "They travel in every handoff with only a containment check added; files would be left behind (src/transfer/cli.ts:756-773, takeover places only config/ and named files). Serving by id removes path traversal outright. The cost is that images ride in each .pccx and in the 3 local DB backups. WebP re-encoding keeps that small."
+  },
+  {
+   "question": "Markdown rendering library",
+   "options": [
+    "marked + DOMPurify (spec) in a single Markdown.tsx, images allowed only from /api/playbook/images/<id>",
+    "react-markdown (no innerHTML)"
+   ],
+   "recommendation": "marked + DOMPurify, confined to one component",
+   "why": "It's the spec's choice and two small dependencies. It is the app's first dangerouslySetInnerHTML, so it is kept to one audited component with a strict allow-list."
+  },
+  {
+   "question": "How are multi-leg option spreads grouped into one trade?",
+   "options": [
+    "Automatic (TS legs sharing an OrderID; Schwab same account + underlying + expiry opened within 2 s) plus manual merge/split saved in playbook_leg_links",
+    "Manual grouping only",
+    "No grouping (every leg its own trade, as round trips do today)"
+   ],
+   "recommendation": "Automatic grouping plus manual override",
+   "why": "TS order ids are in fill_id (trade-sync.ts:265), but Schwab stores none (schwab/transactions.ts:5-27), so it needs a time-window rule. Manual override covers calendars, diagonals and legging in. The trade key is the anchor leg's, so grouping never re-keys a review."
+  },
+  {
+   "question": "Options past expiry with no closing fill",
+   "options": [
+    "Close them by the tax desk's expiry rule (OTM → 0, cash-settled ITM → intrinsic, exercised → flagged), shown as 'expiry assumed'",
+    "Leave them open until the owner resolves them"
+   ],
+   "recommendation": "Tax desk expiry rule, flagged",
+   "why": "It reuses expiryCloses / fifoLots (tax/lots.ts:201-211), so the Playbook and the tax desk agree. Left open, the 16 affected contracts would sit in the Inbox forever. The edge view and closed_trades still omit them (a pre-existing gap), and the UI says so."
+  },
+  {
+   "question": "Session dating for trades, max trades and giveback",
+   "options": [
+    "Repo convention: ET date for stocks and options, Globex session (futuresSessionOf) for futures, intraday = oneDay",
+    "ET calendar date for everything (spec)"
+   ],
+   "recommendation": "Repo convention",
+   "why": "Discipline, the rule ledger and the scoreboard date futures by Globex session (market-hours.ts:101, discipline/rules.ts:87). An evening /NQ entry belongs to the next session. A second convention would make the checklist's rule checks disagree with the discipline panel."
+  },
+  {
+   "question": "Intraday bar cache: shape and backfill",
+   "options": [
+    "One packed gzip row per symbol + session for 1m extended bars, 5m folded from it; captured the same day by the 16:30 job; older sessions backfilled by date range only if TradeStation's firstdate/lastdate works on this account",
+    "One row per bar (the spec's bars table), 1m and 5m stored separately",
+    "No cache; fetch live each time"
+   ],
+   "recommendation": "Packed per symbol-session, same-day capture, backfill attempted",
+   "why": "Per-bar rows for about 1,000–2,000 traded symbol-days a year would add roughly 80–160 MB a year to a 434 MB DB that travels in every handoff. Packed rows are about 10× smaller. Nothing in the repo uses firstdate/lastdate yet (JACK always counts barsback from now, chart.ts:54-60), so backfill must be verified live."
+  },
+  {
+   "question": "Which bars do option and futures trades chart on?",
+   "options": [
+    "Options on the underlying (fill markers at fill time, with the option fill in the label); futures on the contract month (tsMarketSymbol)",
+    "Options on their own contract bars; futures on the continuous back-adjusted series"
+   ],
+   "recommendation": "Underlying for options, contract month for futures",
+   "why": "Continuous futures are additively back-adjusted, so older fills won't line up with continuous bars (CLAUDE.md futures note). The underlying is where the setup was read. The option's own daily bars (the tweet feed fetches contract bars for flow_option_bars) can be a secondary view later."
+  },
+  {
+   "question": "Planned stop and R when no stocks_in_play row exists",
+   "options": [
+    "Stop entered at review (or typed risk $), else null; optionally capture the first broker or plan stop seen while open (discipline loop, Phase 4)",
+    "Review-entered only"
+   ],
+   "recommendation": "Review entry now; add automatic first-stop capture in Phase 4",
+   "why": "position_plans has 0 rows and heat's stops are live only (heat.ts:233-259, lost at close). The once-a-minute discipline loop already computes heat, so persisting the first stop it sees gives a true initial R for free."
+  },
+  {
+   "question": "Max daily loss for the checklist",
+   "options": [
+    "Reuse dailyLossCap ($15k in the DB, already alerting and relayed to the phone), editable from the checklist; R shown via a new riskUnitUsd setting",
+    "A separate per-session checklist limit"
+   ],
+   "recommendation": "Reuse dailyLossCap",
+   "why": "A second number would contradict the daily stop the discipline monitor enforces (monitor.ts:481-503)."
+  },
+  {
+   "question": "What counts toward 'max trades'?",
+   "options": [
+    "Playbook trades opened that session (adds to an open trade don't count; futures included)",
+    "Discipline entries (2-minute opening-fill bursts, rules.ts:253)",
+    "Date-chained round trips"
+   ],
+   "recommendation": "Playbook trades opened that session",
+   "why": "It matches the trade unit the Playbook grades and counts each flat-and-re-enter, which is the behaviour the money map flagged. Bursts would count adds."
+  },
+  {
+   "question": "Giveback rule: which P&L, and when does it arm?",
+   "options": [
+    "NAV-delta day P&L the daily stop uses (reporting accounts only, confirmed() guard), peak persisted in discipline_day_peak, armed only once the peak passes givebackMinPeak (say $2,000), alert kind 'discipline' (already relayed to the phone)",
+    "Realized-only P&L from closed_trades",
+    "In-app only, no alert"
+   ],
+   "recommendation": "NAV-delta, persisted peak, minimum-peak arm, kind 'discipline'",
+   "why": "It's the same figure as the daily stop, so the two can't disagree. A transient bad snapshot can produce a huge false drawdown (monitor.ts:35-40), so the confirmed() guard matters. Persisting the peak survives a restart and gives Section H something to check. The minimum peak stops a +$300 → +$200 day from firing."
+  },
+  {
+   "question": "Tomorrow's candidates: timing and storage",
+   "options": [
+    "Computed after tonight's Idea Engine scan / JACK pipeline (onPipelineComplete) from stored sources: Daily Five, idea_hits, setup-linked JACK screens, earnings, flow; no playbook_candidates table; Doji & Coil not scheduled",
+    "Run at 16:30 against the previous night's scan",
+    "Store a playbook_candidates table and run Doji & Coil over the universe nightly"
+   ],
+   "recommendation": "Post-pipeline, computed from stored sources, no new table, no nightly Doji & Coil",
+   "why": "Nothing nightly exists at 16:30 (scan 8 PM, pipeline after, Daily Five about 8:10–8:20 PM). Every source is already stored per session. Setup rules in markdown can't be matched, so a setup links to a JACK named screen instead (jack_screens, schema.ts:388). Doji & Coil over about 1,900 names runs into TradeStation's throttle after about 500 bar requests."
+  },
+  {
+   "question": "Nightly ntfy summary",
+   "options": [
+    "One info alert 'playbook-nightly' at 16:30 (trades, inbox count, net $ and R, decay flags), deduped per session; it reaches the phone once the owner adds the kind to ALERT_WEBHOOK_KINDS",
+    "In-app only",
+    "Wait for the evening pipeline and send one summary at about 8:30 PM including candidates"
+   ],
+   "recommendation": "16:30 alert; owner opts it into the phone list",
+   "why": "The review information is ready at the close, and candidates show in the next morning's checklist. emitAlert is the only relay path, and the phone list is the owner's env setting (engine.ts:30-39)."
+  },
+  {
+   "question": "Index rows and breadth source for Big Picture",
+   "options": [
+    "SPY/QQQ/IWM from JACK rows plus $SPX.X; breadth = tracked-universe % above the 50-day (labelled) plus NYSE A−D from stretch_bars",
+    "Add $NDX.X/$RUT.X to idea_bars (refreshBars; whether TS serves them is unverified) and an S&P 500 member list"
+   ],
+   "recommendation": "ETFs + $SPX.X and the labelled tracked-universe breadth now; try $NDX.X/$RUT.X as a cheap experiment",
+   "why": "Only $SPX.X has stored cash-index bars (vol/monitor.ts:42). No S&P 500 list exists (jack_lists has only ndx100). Bottom Watch, which keeps $ADV/$DECL fresh, is committed (6521906)."
+  },
+  {
+   "question": "Checklist watchlist and Morning Brief interaction",
+   "options": [
+    "Use the Morning Brief watchlist table (empty today) plus holdings; don't auto-run the brief; show today's brief tone beside the AI bias when one exists",
+    "Use the Idea Engine universe (about 2,115 names) as the watchlist",
+    "Auto-generate the Morning Brief at 07:25 ET"
+   ],
+   "recommendation": "Watchlist table + holdings; no auto brief",
+   "why": "The brief runs only on a click (routes.ts:945) and its cost sits outside the caps. Auto-running it would add web-search spend the owner hasn't approved. The universe is far too broad for earnings and gap lists, so the Daily Five and hits cover it instead."
+  },
+  {
+   "question": "Regime vocabulary and the Report Card",
+   "options": [
+    "Checklist uses uptrend/downtrend/range/volatile, and the Report Card's dropdown (DailyForm.tsx:34) is aligned to the same four (rc_entries has 0 rows)",
+    "Keep two vocabularies"
+   ],
+   "recommendation": "Align both to the spec's four",
+   "why": "Stats by regime need a single vocabulary, and nothing is stored under the old one."
+  },
+  {
+   "question": "Placement in the UI",
+   "options": [
+    "New top-level tab 'playbook' (Inbox | Playbook | Setups | Runs); Checklist as a view inside Morning Brief; Today's plan card between KpiGrid and DisciplinePanel",
+    "Playbook inside the History tab"
+   ],
+   "recommendation": "New top-level tab plus the Morning Brief view and the Dashboard card",
+   "why": "It matches the spec. A tab gets /panel/playbook pop-outs for free (app.ts:96, groups.ts:178). The card sits beside the existing discipline strip that already holds the day's stop."
+  }
+ ],
+ "deviations": [
+  "No second fill importer or broker adapter interface: the running trade sync (src/history/trade-sync.ts, every 2 min in RTH / 30 min off-hours) is the import. The nightly step calls it through a new single-flight wrapper.",
+  "No new `fills` table and no new columns on the existing one. order_id is derived from TS fill ids; underlying and option meta are derived on read (tax/instruments.ts). Schwab fills have no order id.",
+  "No `trades` table: trades are computed on read as flat-to-flat episodes over the tax desk's FIFO lots, keyed by a deterministic episode key. Review fields go in a small playbook_reviews table.",
+  "There are more Playbook trades than round trips, by design: same-day re-entries split, while the discipline scoreboard and edge view keep their date-chained round trip. Each Playbook trade shows its parent trip key.",
+  "Option episodes past expiry are closed by the tax desk's expiry rule (flagged 'expiry assumed'). closed_trades and the edge view still omit them (pre-existing).",
+  "Trading-day boundary: futures are dated by Globex session (6 PM–5 PM ET), not the ET calendar date, matching discipline and the rule ledger. Intraday vs swing uses the repo's oneDay rule.",
+  "Futures rolls are two trades by default (exact contract), with manual merge.",
+  "Hyperliquid is dropped (no integration, account or env var exists). Crypto has no fills, so crypto trades appear only as manual entries, and there are no crypto charts.",
+  "No `setups` table: rc_setups is extended with the spec's fields. Its 5 seeded setups are retired so the Playbook starts empty; that also empties the Report Card and journal dropdowns until the owner creates setups.",
+  "Tags reuse rc_tags as-is (good/bad kinds only) through new join tables. There was no trade-tag join to reuse.",
+  "Grades are A/B/C on Playbook reviews and entries only. trade_journal keeps its A–D CHECK, and its setup/grade inputs are retired in favour of the Playbook (Phase 4).",
+  "No `bars` table: daily and weekly bars come from idea_bars. Only a packed intraday cache (trade_chart_bars, one gzip row per symbol-session, 1m with 5m folded from it) is added, plus contract-month futures dailies.",
+  "Bars are cached at same-day capture time; charts of trades from before Phase 2 depend on TradeStation date-range fetches, which are unverified on this account.",
+  "Option trades are charted on the underlying, futures on the contract month.",
+  "Swing overlays use SMA 20/50/200 as the spec says. JACK's chart convention is SMA 21; the Playbook chart doesn't share JACK's study set.",
+  "Screenshots are SQLite BLOBs (content-addressed, WebP re-encoded client-side), not files under data/playbook/img/YYYY/MM. 'Serve images only from the playbook image directory' becomes 'serve only by image id from the playbook tables'.",
+  "The manual 'create trade' form becomes manual trade fields on an unlinked entry, with no separate manual-trades table.",
+  "No playbook_candidates table: candidates are computed from stored sources (Daily Five, idea_hits, setup-linked JACK screens, earnings, flow) after the evening pipeline, not at 16:30. Doji & Coil is not run nightly.",
+  "Setup 'rule matches' use a JACK named screen linked to the setup (rc_setups.jack_screen); markdown rules can't be matched.",
+  "The nightly job's steps 1–5 and 7 run at 16:30; step 6 (candidates) runs after onPipelineComplete (about 8–8:45 PM ET).",
+  "The holiday calendar reuses src/util/market-hours.ts and src/calendar/mechanics.ts rather than a config list.",
+  "No generic `job_runs` table: a module-owned playbook_runs, following jack_runs / idea_scans.",
+  "LLM calls are Anthropic only through callClaudeJson, with the model from an env var and spend under the shared jackLlm caps. There is no OpenAI-compatible client.",
+  "There is no ntfy helper to integrate: notifications go through emitAlert. The phone gets only kinds the owner lists in ALERT_WEBHOOK_KINDS; giveback and max-trades alerts use kind 'discipline', which is already relayed.",
+  "Max daily loss $ is the existing dailyLossCap setting, not a checklist-owned value. R needs a new riskUnitUsd setting.",
+  "Max trades counts Playbook trades opened in the session. Giveback is measured on the daily stop's NAV-delta day P&L with a persisted peak and a minimum-peak arm.",
+  "Index rows use SPY/QQQ/IWM plus $SPX.X; $NDX.X/$RUT.X are not stored. Breadth is the tracked universe, labelled as a substitute for % of S&P 500 above the 50-day. DXY and crude are UUP/USO proxies; the 10Y overnight move is read from /ZN futures.",
+  "Theme RS '20D' is JACK's 21-session window. The default baskets are stored as jack_themes rows; IFX is dropped and IFNNY is added only if TradeStation serves it.",
+  "Stocks-in-play RVOL pre-market is the prior session's RVOL, labelled; no premarket RVOL exists.",
+  "The Morning Brief is not auto-run at 07:30. The AI bias is a separate small call over the auto readings, shown beside the brief's TL;DR tone when a brief exists for that day.",
+  "The Report Card has no heatmap or streaks to reuse. The history calendar is new code, in Phase 5.",
+  "Checklist items are soft-disabled, never hard-deleted once used, and carry a stable item_key, so history and handoff comparison work.",
+  "The Playbook tab placement and the 'Today's plan' card position (between KpiGrid and DisciplinePanel) are this plan's choice; the spec only says 'pinned on the main dashboard'."
+ ]
+}

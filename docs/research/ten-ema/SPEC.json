@@ -1,0 +1,400 @@
+{
+  "format": "ten-ema-spec/2",
+  "specVersion": 4,
+  "specHash": "9c534ec9d99b9ed890ce674cf77a623df646445a05a57377759b730ecd901530",
+  "codeHash": "a9865741a0d47b58eab44b0d787dbca189fb427494cb668892ba54f221ab38ca",
+  "harnessHash": "9569766fc4b5c79044008063f004e17b2aa7415e065bb5e0991d192e829339f5",
+  "spec": {
+    "atr": {
+      "kind": "Wilder, seeded with the SMA of the first 14 true ranges; TR(0) = high - low",
+      "length": 14
+    },
+    "costs": {
+      "future": {
+        "exitTicks": 1,
+        "perSideUsd": 2.5
+      },
+      "stock": {
+        "closeBps": 2,
+        "commissionBpsPerSide": 0.5,
+        "marketBps": 5,
+        "perShareUsd": 0.005,
+        "stopBps": 5
+      }
+    },
+    "detector": {
+      "addCandidate": "a tag while a trade is open: never a new trade; reported apart (2nd touch adds)",
+      "armedLatch": "once a streak instance arms it stays armed until a touch or a flip (the minSlope test is passed once, not re-taken each bar)",
+      "completedOnly": "a bar flagged partial (a period still in progress) and everything after it are never read: nothing arms, counts or exits on it",
+      "fill": {
+        "compare": "in ticks with a 1e-6 slack, never raw floats",
+        "openingCross": "an open strictly through the limit (at least a tick; long: open < limit) fills at the open, whatever the rule",
+        "price": "the open when it is at or through the limit, else the limit",
+        "touch": "long: low <= limit",
+        "trade-through": "long: low <= limit - 1 tick (traded at least one tick through)"
+      },
+      "limit": "long: E(t-1)(1+b)(1-a)/(1-(1+b)a) rounded DOWN to the tick grid; short: E(t-1)(1-b)(1-a)/(1-(1-b)a) rounded UP (a resting order sits on the grid and never pays more than the EMA); the close-through line stays the exact E(t-1)",
+      "missed": "a chart touch whose limit did not fill: no trade, the streak ends",
+      "ordinal": "tags (touches after an armed streak) in the direction since the last bar that closed on the opposite side of its own EMA, the tag counted before its own close resets the count",
+      "touch": "long: low <= E(t)(1+b); short: high >= E(t)(1-b)",
+      "touchesSinceFlip": "every return to the EMA in the direction (a bar not away on the trend side right after one that was), armed or not, since the last close on the opposite side"
+    },
+    "ema": {
+      "kind": "XAverage seeded with the first close (src/ideas/indicators.ts xAverage)",
+      "length": 10
+    },
+    "exit": {
+      "closeThrough": "long: C(j) < E(j-1); short: C(j) > E(j-1). X1: j >= entry bar; X2: j > entry bar. The EMA itself, whatever the band.",
+      "execution": {
+        "15m": "next-open",
+        "240m": "next-open",
+        "60m": "next-open",
+        "D": "close",
+        "M": "close",
+        "Q": "close",
+        "W": "close"
+      },
+      "flatAt": "15:55",
+      "hardStop": "a resting stop at limit - k*ATR14(t-1) (long), rounded to the tick grid away from the entry (long down, short up); 1R = the limit-to-stop distance; a gap through it fills at the open",
+      "sameBar": "the fill precedes the stop on its bar (the limit sits between the open and the stop); finer bars, when given and only when they reconcile with the bar (open, close, high and low within a tick, covering its period; in the research price mode within max($0.01, 1 bp of the price), since the stored bars are cent-rounded: priceModes.research.reconcile), place gaps and excursions inside the bar"
+    },
+    "filters": {
+      "firstTouch": {
+        "ordinal": 1,
+        "rules": [
+          "ordinal",
+          "touchesSinceFlip"
+        ]
+      },
+      "leader": {
+        "basketSessions": 63,
+        "basketSma": 50,
+        "rsSessions": 63,
+        "rule": "themeLeader = leader AND a member of a basket whose equal-weight 63-session return beats SPY and whose index closes above its 50-day average; rsLeader = leader only",
+        "topPct": 20
+      },
+      "quiet": {
+        "atrAt": "the extreme",
+        "gap": "open(t) on the trend side of the limit (long: open > limit)",
+        "intradayVolume": "normalized by the mean volume of the same time-of-day slot over the previous 20 sessions; Q2 is skipped (and says so) without it",
+        "maxDropAtr": 1.5,
+        "maxMeanTrAtr": 1,
+        "maxVolumeRatio": 0.8,
+        "minPullbackBars": 2,
+        "pullback": "the completed bars after the streak extreme (the last bar with the highest high for a long, lowest low for a short) through t-1; advance = the streak bars before the extreme; the extreme bar is the pivot, in neither"
+      }
+    },
+    "higherTimeframe": {
+      "map": {
+        "15m": "60m",
+        "240m": "D",
+        "60m": "D",
+        "D": "W",
+        "M": "Q",
+        "Q": "Y",
+        "W": "M"
+      },
+      "minYearlyBars": 12,
+      "rule": "the last higher-timeframe bar h complete before the setup bar t starts (complete at t-1); long: C(h) > E(h) and E(h) > E(h - slopeBars) (short mirrored). With slopeBars 1 the second test is the first again (C(h) > E(h) <=> E(h) > E(h-1) for an XAverage)",
+      "slopeBars": [
+        3,
+        1
+      ]
+    },
+    "maxLossUsd": {
+      "15m": 1000,
+      "240m": 2000,
+      "60m": 2000,
+      "D": 3000,
+      "M": 5000,
+      "Q": 5000,
+      "W": 5000
+    },
+    "minSlopeAtr": 1,
+    "minStreak": 6,
+    "name": "10 EMA strat",
+    "priceModes": {
+      "live": {
+        "commission": "per share (costs.stock.perShareUsd)",
+        "stockTick": 0.01
+      },
+      "research": {
+        "commission": "bps of notional (costs.stock.commissionBpsPerSide)",
+        "grid": "the limit and the stop are the exact levels (a grid of 1 bp of the price holds every price); the 1 bp tick sets the trade-through threshold and the tick comparisons",
+        "reconcile": {
+          "bps": 1,
+          "minUsd": 0.01
+        },
+        "stockTickBps": 1
+      }
+    },
+    "primary": {
+      "band": 0,
+      "exit": "X1",
+      "fill": "trade-through",
+      "intraday": "carry",
+      "minSlope": "off",
+      "stopK": 1
+    },
+    "primaryRule": {
+      "entry": "a limit at E(t-1) on the tick grid, trade-through by a tick",
+      "exit": "X1 close-through on the same timeframe, plus the hard stop k = 1 ATR14 (R = the owner's max loss)",
+      "firstTouch": "ordinal === 1: the first touch after the 6+ bar run since the last close on the far side (25 of 25 takes in the calibration)",
+      "htf": "htfAgrees with slopeBars 3 is the gate (23 of 25 takes pass; both skips it could test fail)",
+      "minStreak": 6,
+      "reportedVariants": [
+        "quiet pullback (passes 6 of 25 takes: a variant, not a gate)",
+        "theme leader",
+        "RS leader"
+      ]
+    },
+    "study": {
+      "controls": {
+        "C1": "the same detector with minStreak 1, its fills whose streak is 1-5 (no 6-bar run), same side, eligible, htf3 pass, ordinal === 1 under that detector (the first tag since the last close on the far side); the same simulate",
+        "C2": "matched random entries for every family trade (ordinal 1, eligible): bars t of other symbols in the same pool, the same session (D the date; W/M/Q the period; intraday the session and the hour bucket of the bar start), matched in tiers by the decile of daily ATR14% at the decision session (1 the same decile, 2 an adjacent one, 3 any; futures always 1), eligible by the same gate, the close at t-1 on the trade side of E(t-1) with E(t-1) moving the trade's way from E(t-2); a limit at the primary's distance below C(t-1) in ATR14(t-1) units (above, for a short), rounded like the primary; the same simulate. Each candidate gets a priority, a seeded 53-bit hash of (seed, the primary's symbol|timeframe|side|entry time, the candidate's symbol and bar time: controls.ts c2Priority); per primary and tier the c2Draws lowest-priority candidates whose limit fills are kept (a uniform draw among filled candidates, independent of processing order); the matched control is the first draw of the best tier, and the tier is recorded.",
+        "atrDeciles": 10,
+        "c2Draws": 3,
+        "c2Seed": "ten-ema-c2-v4",
+        "timeBucketMinutes": 60
+      },
+      "decisions": "a cell that holds up goes live in Phase 2 and is Shadow-traded; a no-edge cell is shown with its record, paper-traded, never ranked",
+      "exploratory": [
+        "band 0.5%",
+        "touch fill",
+        "exit X2",
+        "intraday flat at 15:55",
+        "stop k 0.5 / 1.5 / 2",
+        "minSlope 1 ATR",
+        "touchesSinceFlip === 1",
+        "HTF 1-bar",
+        "without the quantization guard",
+        "intraday $20M a day",
+        "listed before 2021 vs after",
+        "tier-1 matches only",
+        "later touches (ordinal 2+)",
+        "2nd-touch adds",
+        "ETFs",
+        "futures (points and ATR, back-adjusted)"
+      ],
+      "family": {
+        "definitions": {
+          "primary": "eligible at the decision session, streak >= 6, ordinal === 1, htf3 pass",
+          "primary+quiet": "primary and quietPullback pass (Q2 skipped counts as holding)",
+          "primary+rsLeader": "primary and rsLeader true",
+          "primary+themeLeader": "primary and themeLeader true",
+          "primary-noHtf": "eligible, streak >= 6, ordinal === 1, the higher timeframe ignored"
+        },
+        "sets": [
+          "primary",
+          "primary+quiet",
+          "primary+themeLeader",
+          "primary+rsLeader",
+          "primary-noHtf"
+        ],
+        "sides": [
+          "long",
+          "short"
+        ],
+        "timeframes": [
+          "15m",
+          "60m",
+          "240m",
+          "D",
+          "W",
+          "M",
+          "Q"
+        ]
+      },
+      "familyPool": "stock",
+      "pools": [
+        "stock",
+        "etf",
+        "future"
+      ],
+      "sampleOf": "the touch bar's first session date (D: the session; W/M/Q: the period's first session; intraday: the bar's session)",
+      "samples": {
+        "confirm": {
+          "from": "2021-01-01",
+          "to": "2025-06-30"
+        },
+        "discovery": {
+          "from": "0000-01-01",
+          "to": "2020-12-31"
+        },
+        "holdout": {
+          "from": "2025-07-01",
+          "to": "9999-12-31"
+        }
+      },
+      "split": "development split: parseInt(sha256(SYMBOL upper-cased, UTF-8).slice(0, 8), 16) % 5 === 0 (src/research/ten-ema/calibrate.ts isDevSymbol); never evidence. The evaluation split is every other symbol.",
+      "truncation": "confirm mode reads no bar after the confirm sample's last day; a trade still open then is marked at that day's close (end-of-data). Holdout mode reads everything.",
+      "verdict": {
+        "beatRate": "the share of trades beating their matched control (ties 1/2) is reported for description only and is NOT a criterion: a trend-following exit makes many small losses and a few large wins, so that share sits far from 50% even when the mean excess is 0",
+        "bhQ": 0.1,
+        "bootstrap": {
+          "block": "month",
+          "level": 0.95,
+          "reps": 2000,
+          "seed": "ten-ema-boot-v4"
+        },
+        "cluster": "every clustered t (the test, tier 1, C1, the exploratory rows, the walk-forward) uses the month-clustered variance with the small-sample factor G/(G-1), G = the months",
+        "holdout": {
+          "minN": 30,
+          "minNWeeklyUp": 10,
+          "rule": "after VERDICTS.md is written, only the cells it records as holding up are judged on the holdout: one keeps its verdict when the holdout has at least 30 trades with a matched C2 (10 on W / M / Q) and shows net mean R > 0 and a positive mean excess vs C2; under that n it is too few to judge in the holdout; nothing is recomputed into a verdict there"
+        },
+        "matched": "the verdict applies to the trades with a matched control in tiers 1-3; tier 1 alone, the match rate and the unmatched trades are reported beside it",
+        "minN": 100,
+        "minNMonthlyQuarterly": 30,
+        "minT": 2.5,
+        "minYearTrades": 5,
+        "minYears": 3,
+        "p": "one-sided p of the month-clustered t (excess R vs the matched C2) from Student's t with (months - 1) degrees of freedom; a cell that can't be judged (under the minimum n, or without a t or an interval) enters BH with p = 1; under 30 months it is labelled few months",
+        "rule": "holds up = on a sample: the month-clustered t of the mean excess vs C2 >= 2.5 (one-sided, positive); the 95% month-block bootstrap interval of the mean excess excludes 0; >= 2/3 of years (with >= 5 matched trades, at least 3 such years) show a positive mean excess; net mean R > 0; n >= 100 trades with a matched C2 (>= 30 for M/Q, else too few to judge); Benjamini-Hochberg q <= 0.10 across the 70 family cells of that sample. A cell holds up only when it holds up on discovery AND on confirm, each judged on its own; on one sample only it is reported as that, never as a verdict.",
+        "yearsAgree": 0.6666666666666666
+      }
+    },
+    "ticks": {
+      "futures": {
+        "/6E": {
+          "pointValue": 125000,
+          "tick": 0.00005
+        },
+        "/6J": {
+          "pointValue": 125000,
+          "tick": 0.00005
+        },
+        "/ES": {
+          "pointValue": 50,
+          "tick": 0.25
+        },
+        "/GC": {
+          "pointValue": 100,
+          "tick": 0.1
+        },
+        "/HG": {
+          "pointValue": 25000,
+          "tick": 0.0005
+        },
+        "/MES": {
+          "pointValue": 5,
+          "tick": 0.25
+        },
+        "/MGC": {
+          "pointValue": 10,
+          "tick": 0.1
+        },
+        "/MNQ": {
+          "pointValue": 2,
+          "tick": 0.25
+        },
+        "/NQ": {
+          "pointValue": 20,
+          "tick": 0.25
+        },
+        "/RTY": {
+          "pointValue": 50,
+          "tick": 0.1
+        },
+        "/SI": {
+          "pointValue": 5000,
+          "tick": 0.005
+        },
+        "/SIL": {
+          "pointValue": 1000,
+          "tick": 0.005
+        },
+        "/ZB": {
+          "pointValue": 1000,
+          "tick": 0.03125
+        },
+        "/ZC": {
+          "pointValue": 50,
+          "tick": 0.25
+        },
+        "/ZN": {
+          "pointValue": 1000,
+          "tick": 0.015625
+        },
+        "/ZS": {
+          "pointValue": 50,
+          "tick": 0.25
+        },
+        "/ZW": {
+          "pointValue": 50,
+          "tick": 0.25
+        }
+      },
+      "stock": 0.01
+    },
+    "timeframes": [
+      "15m",
+      "60m",
+      "240m",
+      "D",
+      "W",
+      "M",
+      "Q"
+    ],
+    "universe": {
+      "dollarVolumeSessions": 20,
+      "exclude": {
+        "badPrices": "a window, not the symbol: a symbol whose own TradeStation history holds a bad bar (isBadBar: an open, high, low or close not finite or <= 0), daily or 15-minute, is used only after its LAST such bar (the later of the two, by session date), on every timeframe; every series starts there, so no EMA or ATR is computed across a bad bar and the warm-up restarts; a session within the 20-session dollar-volume window after it is not eligible; a symbol left with fewer than warmup + minStreak + 2 daily bars is out (src/research/ten-ema/bad-bars.ts)",
+        "leveragedInverse": "leveraged and inverse ETFs / ETNs: src/research/fetch/tiers.ts isLeveragedOrInverse (its symbol list, and its name rule where the main database names the fund)"
+      },
+      "minDollarVolumeUsd": {
+        "15m": 50000000,
+        "240m": 50000000,
+        "60m": 50000000,
+        "D": 20000000,
+        "M": 20000000,
+        "Q": 20000000,
+        "W": 20000000
+      },
+      "note": "stocks and plain ETFs, point in time at the decision session; futures always",
+      "quantization": {
+        "halfCent": 0.005,
+        "maxRelError": 0.001
+      },
+      "sensitivityMinDollarVolumeUsd": {
+        "15m": 20000000,
+        "240m": 20000000,
+        "60m": 20000000,
+        "D": 20000000,
+        "M": 20000000,
+        "Q": 20000000,
+        "W": 20000000
+      }
+    },
+    "variantAxes": {
+      "band": [
+        0,
+        0.005
+      ],
+      "exit": [
+        "X1",
+        "X2"
+      ],
+      "fill": [
+        "trade-through",
+        "touch"
+      ],
+      "intraday": [
+        "carry",
+        "flat"
+      ],
+      "minSlope": [
+        "off",
+        "atr"
+      ],
+      "stopK": [
+        1,
+        0.5,
+        1.5,
+        2
+      ]
+    },
+    "version": 4,
+    "warmup": 20
+  }
+}

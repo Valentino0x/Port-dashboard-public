@@ -1,0 +1,52 @@
+{
+  "_comment": "Bottom Watch (Macro tab → Crash Risk, under the index; src/bottom-watch/). Every threshold the 23 signals use, agreed with the owner 2026-11-21. Re-read on every snapshot: an edit applies on the next refresh, no restart. A missing or broken value falls back to the default in src/bottom-watch/config.ts and the panel says so.",
+
+  "episodeGap": 10,
+  "firedWindow": 5,
+  "horizons": [5, 20],
+  "minEpisodes": 10,
+  "edgeZ": 2,
+  "fxSettle": "17:15",
+
+  "blowout": { "_comment": "#1 SPY volume ≥ volMult × its prior volAvg-session average, an undercut of the prior session's low, and a close in the top closeInRangeTop of the day's range. Near = 2 of the 3.", "volAvg": 50, "volMult": 2, "closeInRangeTop": 0.4 },
+
+  "sectors": {
+    "_comment": "#2 A washout is a close ≤ stretch ATR from the 10 EMA (the stretch strip's definition) on ≥ volMult × average volume. Fired when the washouts are ≥ fireCount / (number of symbols) of the names trading that day (5 of 22); near at nearCount. minNames: fewer names with a reading and the day isn't scored; nor is it while a name's bars stop short of it (not downloaded yet).",
+    "symbols": ["XLK", "XLF", "XLE", "XLI", "XLV", "XLY", "XLP", "XLU", "XLB", "XLC", "XLRE", "SPY", "QQQ", "IWM", "DIA", "SMH", "SOXX", "SOXL", "XRT", "MTUM", "KRE", "XBI"],
+    "stretch": -2, "volAvg": 50, "volMult": 2, "fireCount": 5, "nearCount": 3, "minNames": 8
+  },
+
+  "down90": { "_comment": "#3 NYSE down-volume share of up + down volume.", "fire": 0.9, "near": 0.8 },
+  "up90": { "_comment": "#17 NYSE up-volume share of up + down volume.", "fire": 0.9, "near": 0.8 },
+
+  "mcclellan": {
+    "_comment": "#4 Ratio-adjusted NYSE McClellan: EMA fast − EMA slow of 1000·(adv − dec)/(adv + dec). Fired at or under fire, near at or under near. Zones are labels only.",
+    "fast": 19, "slow": 39, "fire": -80, "near": -60,
+    "zones": { "washed": -80, "weak": -50, "strong": 50 }
+  },
+
+  "vixCurve": { "_comment": "#5 The vol tab's detector (its cooldown off): VIX/VIX3M back under 1 after ≥ minRun closes at or over it. Armed = over 1 for ≥ minRun closes; near = armed and at or under near.", "minRun": 2, "near": 1.05 },
+  "vvixHigh": { "_comment": "#6 VVIX closes over its prior window-session high. Near = within near of it.", "window": 20, "near": 0.97 },
+  "vvixRollover": { "_comment": "#6b The vol tab's detector (its cooldown off, so every session it holds fires): the last window sessions' high reached the trailing year's spikeQuantile and VVIX closes ≥ drop under it. Armed = such a spike in the window; near = ≥ nearDrop but < drop under it.", "window": 10, "spikeQuantile": 0.9, "drop": 0.1, "year": 252, "nearDrop": 0.05 },
+
+  "corrFlip": { "_comment": "#7 COR1M − COR3M goes from over 0 to at or under 0. Armed = over 0; near = over 0 by at most near points.", "near": 2 },
+  "sectorCorr": { "_comment": "#8 Average pairwise correlation of daily returns over window sessions, the nine original sector SPDRs (history from 1999).", "symbols": ["XLK", "XLF", "XLE", "XLI", "XLV", "XLY", "XLP", "XLU", "XLB"], "window": 10, "fire": 0.8, "near": 0.7 },
+
+  "carry": { "_comment": "#9 Armed after AUDJPY's dropDays-session change reached drop within the armedWithin sessions before today; fired when AUDJPY then closes up and USDMXN closes down the same day; near = one of the two. MXN vol = 20-day realized vol of USDMXN, percentile in its own history.", "dropDays": 5, "drop": -0.03, "armedWithin": 5, "volWindow": 20 },
+  "yen": { "_comment": "#10 USDJPY's days-session change.", "days": 3, "fire": -0.03, "near": -0.02 },
+  "gold": { "_comment": "#11 Armed when GLD and SPY both fell over the lookback sessions before today; fired when GLD then closes up on a day SPY closes down.", "lookback": 5 },
+  "gapDown": { "_comment": "#12 SPY opens at least gap under the prior close and closes above its open. Near = the gap, closing above the day's midpoint but not its open.", "gap": -0.01 },
+  "inverse": { "_comment": "#13 The highest of the symbols' volume as a multiple of its prior volAvg-session average. context symbols are shown, not scored.", "symbols": ["SH", "SPDN", "SQQQ"], "context": ["SOXL", "TQQQ"], "volAvg": 50, "fire": 2, "near": 1.5 },
+  "degross": { "_comment": "#14 SPHB/SPLV at least offHigh under its highWindow-session high, then up upDays closes running. Armed = that far under; near = one up close.", "highWindow": 30, "offHigh": -0.15, "upDays": 2 },
+  "sentiment": { "_comment": "#15 AAII bears (NAAIM dropped: its public data stopped 2026-08-19). Logged weekly from AAII's public results page, which lists only the last 22 weeks, so the history starts with the log.", "bearsFire": 0.5, "bearsNear": 0.45 },
+
+  "zweig": { "_comment": "#16 10-day EMA of NYSE adv/(adv + dec) from under low to over high within `within` sessions. Armed = under low, or still inside the window; near = armed and at or over near.", "ema": 10, "low": 0.4, "high": 0.615, "within": 10, "near": 0.55 },
+
+  "lows": { "_comment": "#18, #19 A selloff low: SPY's lowest close of the last lookback sessions, at least drawdown under the highest. It lapses after lookback sessions or at a new lookback-session closing high.", "lookback": 60, "drawdown": 0.05 },
+  "retest": { "_comment": "#18 Within `within` sessions of the low, after a bounce of at least bounce, a session trades back to within zone of the low close, closes above it, on less volume than the low day.", "within": 15, "bounce": 0.02, "zone": 0.02 },
+  "ftd": { "_comment": "#19 O'Neil: day minDay..maxDay of a rally attempt (first up close after the low; a close under the low starts over), SPY up ≥ gain on more volume than the day before.", "minDay": 4, "maxDay": 25, "gain": 0.0125 },
+
+  "volNormal": { "_comment": "#20 VIX/VIX3M under ratio and SPY's rvWindow-session realized vol under rv, the first close both hold after stress (VIX/VIX3M ≥ stressRatio or realized vol ≥ stressRv) within the stressLookback sessions before. Armed = recent stress; near = one of the two.", "ratio": 0.95, "rv": 0.2, "rvWindow": 20, "stressLookback": 20, "stressRatio": 1.0, "stressRv": 0.25 },
+  "credit": { "_comment": "#21 HY OAS (FRED BAMLH0A0HYM2) at least offHighBp under its highWindow-observation high and HYG beating SPY over relDays sessions. FRED serves only three years, so the record runs on HYG/IEF with its threshold matched on the overlap. Near = the OAS leg without HYG beating SPY, or HYG beating SPY with OAS within nearBp of the threshold.", "offHighBp": 25, "highWindow": 20, "relDays": 5, "nearBp": 10 },
+  "leadership": { "_comment": "#22 Share of tracked-universe stocks above their 200-day back at or over above after going under below. Near = armed and at or over near.", "below": 0.4, "above": 0.5, "near": 0.45 }
+}
